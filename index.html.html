@@ -1,0 +1,77 @@
+<a href="#" class="promo-btn" onclick="openModal(); return false;">Принять вызов Петра I</a>
+
+
+
+<div id="videoModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); z-index:2000; justify-content:center; align-items:center;">
+    <div style="background: var(--card-bg); padding: 30px; border-radius: 12px; border: 2px solid var(--accent-gold); max-width: 500px; text-align: center; position: relative;">
+        <h3 style="color: var(--accent-gold); margin-bottom: 15px;">Генерация видео-эпоса</h3>
+        <p style="color: var(--text-muted); margin-bottom: 20px;">Запуск бэкенд-пайпа генерации контента...</p>
+        <button onclick="closeModal()" style="background: var(--accent-red); color: #fff; padding: 10px 20px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;">Закрыть</button>
+    </div>
+</div>
+
+<script>
+    function openModal() {
+        document.getElementById('videoModal').style.display = 'flex';
+        closePopup('popupPetr');
+    }
+    function closeModal() {
+        document.getElementById('videoModal').style.display = 'none';
+    }
+</script>
+
+
+
+
+python -m venv venv
+source venv/bin/activate  # Для Linux/macOS
+# venv\Scripts\activate   # Для Windows
+pip install torch torchvision diffusers moviepy opencv-python
+
+
+
+
+
+import torch
+from diffusers import DiffusionPipeline
+from moviepy.editor import ImageClip, concatenate_videoclips
+import os
+
+def generate_ai_frames():
+    os.makedirs("output_frames", exist_space=False)
+    # Инициализация легковесной модели диффузии для генерации кадров
+    pipeline = DiffusionPipeline.from_pretrained("runwayml/stable-diffusion-v1-5", torch_dtype=torch.float16)
+    pipeline.to("cuda" if torch.cuda.is_available() else "cpu")
+    
+    prompts = [
+        "A majestic historical Russian empire landscape, cinematic lighting",
+        "Epic portrait of Peter the Great, dramatic oil painting style, high resolution"
+    ]
+    
+    frame_paths = []
+    for i, prompt in enumerate(prompts):
+        image = pipeline(prompt).images[0]
+        path = f"output_frames/frame_{i}.png"
+        image.save(path)
+        frame_paths.append(path)
+    return frame_paths
+
+def compile_video(frame_paths):
+    clips = [ImageClip(path).set_duration(3) for path in frame_paths]
+    video = concatenate_videoclips(clips, method="compose")
+    video.write_videofile("output_epos.mp4", fps=24)
+
+if __name__ == "__main__":
+    print("Запуск пайплайна генерации видео...")
+    frames = generate_ai_frames()
+    compile_video(frames)
+    print("Видео успешно создано и сохранено как output_epos.mp4")
+
+
+
+
+
+
+
+
+
